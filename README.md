@@ -1,91 +1,223 @@
-# PITH: Parameter InheriTance HyperNetwork
+# PITH
+
+**Unlocking Pre-trained Weights: Parameter Inheritance for Zero-Shot Initialization**  
+Jiaze Xu, Shiyu Xia, Jiaqi Lv, Xin Geng  
+*CVPR 2026* &emsp; [Paper](https://openaccess.thecvf.com/content/CVPR2026/papers/Xu_Unlocking_Pre-trained_Weights_Parameter_Inheritance_for_Zero-Shot_Initialization_CVPR_2026_paper.pdf) &ensp; [Poster](https://cvpr.thecvf.com/virtual/2026/poster/38910) &ensp; [Results](#results) &ensp; [Installation](#installation) &ensp; [Training](#training) &ensp; [Citation](#citation)
+
+This is the official implementation of **Parameter InheriTance HyperNetwork (PITH)**. Given a target architecture, PITH combines weights projected from a pre-trained model with parameters predicted from the target graph. A single hypernetwork initializes vision transformers of different depths and widths.
 
 <p align="center">
-  <strong>Unlocking Pre-trained Weights:<br>
-  Parameter Inheritance for Zero-Shot Initialization</strong>
+  <img src="assets/pith_overview.png" width="980" alt="How GHN, TAL, and PITH use a target architecture and a pre-trained model">
 </p>
+
+On ImageNet-1K, PITH initializes ViT-Base with a Top-1 accuracy of **53.35%** on the evaluation split used in the paper and **50.118%** on the official validation set, before any target training. [Compare the two evaluations](#results).
+
+## Method
+
+A Graph HyperNetwork (GHN) predicts model parameters from an architecture graph. TAL uses a pre-trained model to provide soft labels. PITH learns a projection from the pre-trained weights to the target weights.
 
 <p align="center">
-  <a href="https://cvpr.thecvf.com/virtual/2026/poster/38910"><img src="https://img.shields.io/badge/CVPR-2026-blue.svg" alt="CVPR 2026"></a>
-  <a href="https://github.com/mathieuxu/PITH-Parameter-InheriTance-HyperNetwork"><img src="https://img.shields.io/badge/Code-GitHub-black.svg" alt="Code"></a>
-  <img src="https://img.shields.io/badge/PyTorch-2.2-ee4c2c.svg" alt="PyTorch">
-  <img src="https://img.shields.io/badge/Task-Zero--Shot%20Initialization-2ea44f.svg" alt="Zero-shot initialization">
+  <img src="assets/pith_method.png" width="980" alt="PITH combines projected pre-trained weights with predictions from the target graph">
 </p>
 
-Official implementation of **Parameter InheriTance HyperNetwork (PITH)**, accepted to **CVPR 2026**. PITH is a graph-hypernetwork framework for **zero-shot parameter initialization**: it directly inherits knowledge from pre-trained weights and generates initialization parameters for target networks with different configurations.
+*Projection path.* The hypernetwork generates projection matrices $P$ and $Q$ to map the pre-trained weights $W_p$ into the target shape.
 
-<p align="center">
-  <img src="assets/pith_overview.png" width="980" alt="Overview of GHN, TAL, and PITH">
-</p>
+*Prediction path.* The original decoder predicts $W_{\mathrm{pred}}$ from the target graph. The two paths combine to produce the initialized weights.
 
-## Highlights
+$$
+\begin{aligned}
+W_{\mathrm{proj}} &= P W_p Q^{\top},\\
+W_{\mathrm{target}} &= \alpha W_{\mathrm{proj}} + (1-\alpha) W_{\mathrm{pred}}.
+\end{aligned}
+$$
 
-- **Direct parameter inheritance.** Instead of only using pre-trained models as soft-label teachers, PITH directly projects internal pre-trained weights into target model parameters.
-- **Zero-shot initialization.** A PITH-initialized network can achieve competitive accuracy immediately after initialization, without downstream training or fine-tuning.
-- **Flexible target architectures.** PITH predicts parameters for ViT-style models with different depths and hidden dimensions.
-- **Dual-pathway decoder.** PITH combines a projection pathway that inherits pre-trained weights with an original pathway that predicts residual parameters.
-- **Strong empirical performance.** ViT-Base initialized by PITH reaches **53.35% zero-shot accuracy on ImageNet-1K**, surpassing TAL by **6.54%**.
+PITH uses *progressive dimension expansion* to generate large matrices. Intermediate MLP layers expand the representation gradually to stabilize generation and reduce information loss.
 
-## Method Overview
+## Results
 
-Graph HyperNetworks (GHNs) predict parameters from a target architecture graph. Recent methods such as TAL use pre-trained models through indirect functional supervision, for example soft labels. PITH asks a more direct question: can we inherit the actual pre-trained weights?
+### ImageNet-1K zero-shot initialization
 
-PITH introduces a **parameter projection mechanism**. Given a pre-trained model with parameters \(W_p\), the hypernetwork dynamically generates projection matrices \(P\) and \(Q\), and maps the pre-trained weights into the target model space:
+Top-1 accuracy (%) for **12-layer ViTs** before target training. Gains show PITH − TAL in percentage points (pp).
 
-```text
-W_proj = P W_p Q^T
-```
+#### Results reported in the paper
 
-The final target parameters are produced by combining two sources:
+The PITH and TAL results in [Fig. 3](https://openaccess.thecvf.com/content/CVPR2026/papers/Xu_Unlocking_Pre-trained_Weights_Parameter_Inheritance_for_Zero-Shot_Initialization_CVPR_2026_paper.pdf#page=5) use the same evaluation split as the [original GHN implementation](https://github.com/facebookresearch/ppuda/blob/main/ppuda/vision/imagenet.py#L18-L58). This split consists of **50,000 images from the ImageNet-1K training set**, the last 50 images of each class in dataset order.
 
-```text
-W_target = alpha * W_proj + (1 - alpha) * W_pred
-```
+<picture>
+  <source media="(max-width: 720px)" srcset="assets/pith-paper-narrow.svg">
+  <img width="100%" src="assets/pith-paper.svg" alt="Top-1 accuracy reported in the paper. PITH achieves 46.35%, 53.27% and 53.35% on ViT-Tiny, ViT-Small and ViT-Base, respectively.">
+</picture>
 
-where `W_proj` comes from projected pre-trained parameters and `W_pred` comes from the original hypernetwork decoder.
+<details>
+<summary>View numeric table</summary>
 
-<p align="center">
-  <img src="assets/pith_method.png" width="980" alt="PITH parameter inheritance mechanism">
-</p>
+<table>
+  <thead>
+    <tr>
+      <th align="left" width="211">Init.</th>
+      <th align="right" width="208">Tiny</th>
+      <th align="right" width="208">Small</th>
+      <th align="right" width="208">Base</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="left">GHN-3</td>
+      <td align="right">34.95</td>
+      <td align="right">35.33</td>
+      <td align="right">33.74</td>
+    </tr>
+    <tr>
+      <td align="left">LoGAH</td>
+      <td align="right">26.31</td>
+      <td align="right">44.82</td>
+      <td align="right">44.85</td>
+    </tr>
+    <tr>
+      <td align="left">TAL</td>
+      <td align="right">37.63</td>
+      <td align="right">46.74</td>
+      <td align="right">46.81</td>
+    </tr>
+    <tr>
+      <td align="left"><strong>PITH</strong></td>
+      <td align="right"><strong>46.35</strong></td>
+      <td align="right"><strong>53.27</strong></td>
+      <td align="right"><strong>53.35</strong></td>
+    </tr>
+    <tr>
+      <td align="left"><em>Gain</em></td>
+      <td align="right">+8.72</td>
+      <td align="right">+6.53</td>
+      <td align="right">+6.54</td>
+    </tr>
+  </tbody>
+</table>
 
-PITH further uses **progressive dimension expansion**, replacing large-stride dimensional jumps with gradual MLP-based expansion. This stabilizes parameter generation and reduces information loss when producing weights for target networks of different sizes.
+</details>
 
-## Main Results
+#### Additional results on the official ImageNet-1K validation set
 
-### ImageNet-1K Zero-shot Initialization
+We re-evaluated the original **200-epoch PITH and TAL hypernetwork checkpoints** on all 50,000 official validation images without further training or gradient updates. We first shared these results in [Issue #1](https://github.com/mathieuxu/PITH-Parameter-InheriTance-HyperNetwork/issues/1#issuecomment-6357931792).
 
-PITH improves zero-shot initialization quality across ViT scales. For 12-layer ViT-Base, PITH reaches **53.35%** top-1 accuracy without further training.
+<picture>
+  <source media="(max-width: 720px)" srcset="assets/pith-official-val-narrow.svg">
+  <img width="100%" src="assets/pith-official-val.svg" alt="Top-1 accuracy on the official ImageNet-1K validation set. PITH achieves 43.530%, 49.986% and 50.118% on ViT-Tiny, ViT-Small and ViT-Base, respectively.">
+</picture>
 
-| Method | Tiny | Small | Base |
-| --- | ---: | ---: | ---: |
-| GHN-3 | 34.95 | 35.33 | 33.74 |
-| LoGAH | 26.31 | 44.82 | 44.85 |
-| TAL | 37.63 | 46.74 | 46.81 |
-| **PITH** | **46.35** | **53.27** | **53.35** |
+<details>
+<summary>View numeric table</summary>
 
-### ImageNet-1K After Further Training
+<table>
+  <thead>
+    <tr>
+      <th align="left" width="211">Init.</th>
+      <th align="right" width="208">Tiny</th>
+      <th align="right" width="208">Small</th>
+      <th align="right" width="208">Base</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="left">TAL</td>
+      <td align="right">35.068</td>
+      <td align="right">43.862</td>
+      <td align="right">44.182</td>
+    </tr>
+    <tr>
+      <td align="left"><strong>PITH</strong></td>
+      <td align="right"><strong>43.530</strong></td>
+      <td align="right"><strong>49.986</strong></td>
+      <td align="right"><strong>50.118</strong></td>
+    </tr>
+    <tr>
+      <td align="left"><em>Gain</em></td>
+      <td align="right">+8.462</td>
+      <td align="right">+6.124</td>
+      <td align="right">+5.936</td>
+    </tr>
+  </tbody>
+</table>
 
-After 75 epochs of training, PITH-initialized models maintain a clear advantage.
+</details>
 
-| Model | RandInit | GHN-3 | LoGAH | TAL | PITH |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Small | 64.38 | 49.73 | 64.53 | 65.48 | **67.19** |
-| Base | 61.31 | 45.08 | 62.45 | 64.28 | **67.29** |
+### ImageNet-1K after 75 epochs of target training
 
-### Decathlon and Unseen Tasks
+[Table 1 of the paper](https://openaccess.thecvf.com/content/CVPR2026/papers/Xu_Unlocking_Pre-trained_Weights_Parameter_Inheritance_for_Zero-Shot_Initialization_CVPR_2026_paper.pdf#page=5) reports Top-1 accuracy (%) after training each target for 75 epochs. The official validation results above apply only to zero-shot initialization.
 
-On Visual Domain Decathlon tasks, PITH consistently outperforms prior hypernetwork initializers in both untrained and trained settings. It also shows strong transfer to unseen downstream tasks such as Fashion-MNIST, FER2013, and HAM10000.
+<picture>
+  <source media="(max-width: 720px)" srcset="assets/pith-75-epochs-narrow.svg">
+  <img width="100%" src="assets/pith-75-epochs.svg" alt="Top-1 accuracy after 75 epochs of target training. PITH achieves 67.19% on ViT-Small and 67.29% on ViT-Base.">
+</picture>
 
-Please refer to the paper for full tables, ablations, and analysis.
+<details>
+<summary>View numeric table</summary>
 
-## Repository Structure
+<table>
+  <thead>
+    <tr>
+      <th align="left" width="211">Init.</th>
+      <th align="right" width="312">Small</th>
+      <th align="right" width="312">Base</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="left">RandInit</td>
+      <td align="right">64.38</td>
+      <td align="right">61.31</td>
+    </tr>
+    <tr>
+      <td align="left">GHN-3</td>
+      <td align="right">49.73</td>
+      <td align="right">45.08</td>
+    </tr>
+    <tr>
+      <td align="left">LoGAH</td>
+      <td align="right">64.53</td>
+      <td align="right">62.45</td>
+    </tr>
+    <tr>
+      <td align="left">TAL</td>
+      <td align="right">65.48</td>
+      <td align="right">64.28</td>
+    </tr>
+    <tr>
+      <td align="left"><strong>PITH</strong></td>
+      <td align="right"><strong>67.19</strong></td>
+      <td align="right"><strong>67.29</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+</details>
+
+### Decathlon and unseen tasks
+
+The [paper](https://openaccess.thecvf.com/content/CVPR2026/papers/Xu_Unlocking_Pre-trained_Weights_Parameter_Inheritance_for_Zero-Shot_Initialization_CVPR_2026_paper.pdf) also reports results on Visual Domain Decathlon before and after target training, along with transfer experiments on Fashion-MNIST, FER2013, and HAM10000.
+
+## Repository structure
+
+- [`pith/train_pith.py`](pith/train_pith.py) — Trains PITH on ImageNet with ViT-L/16 teacher support.
+- [`pith/train_pith_decathlon.py`](pith/train_pith_decathlon.py) — Multi-task PITH training on Decathlon datasets.
+- [`pith/ghn3/nn_pith.py`](pith/ghn3/nn_pith.py) — PITH hypernetwork and parameter inheritance modules.
+- [`pith/ghn3_mtl/nn_pith.py`](pith/ghn3_mtl/nn_pith.py) — Multi-task PITH hypernetwork implementation.
+- [`pith/vit_generator.py`](pith/vit_generator.py) — Generates the ViTs+-1K architecture dataset.
+- [`pith/sample.py`](pith/sample.py) — Temperature-based sampler for multi-task training.
+
+<details>
+<summary>View the directory tree</summary>
 
 ```text
 PITH-Parameter-InheriTance-HyperNetwork/
 ├── README.md
 ├── assets/
 │   ├── pith_overview.png
-│   └── pith_method.png
+│   ├── pith_method.png
+│   ├── pith-paper.svg
+│   ├── pith-official-val.svg
+│   ├── pith-75-epochs.svg
+│   └── *-narrow.svg
 └── pith/
     ├── train_pith.py
     ├── train_pith_decathlon.py
@@ -99,32 +231,25 @@ PITH-Parameter-InheriTance-HyperNetwork/
         └── trainer_pith.py
 ```
 
-Key files:
-
-- `pith/train_pith.py`: trains PITH on ImageNet with ViT-L/16 teacher support.
-- `pith/train_pith_decathlon.py`: multi-task PITH training on Decathlon datasets.
-- `pith/ghn3/nn_pith.py`: PITH hypernetwork and parameter inheritance modules.
-- `pith/ghn3_mtl/nn_pith.py`: multi-task PITH hypernetwork implementation.
-- `pith/vit_generator.py`: generates the ViTs+-1K architecture dataset.
-- `pith/sample.py`: temperature-based sampler for multi-task training.
+</details>
 
 ## Installation
 
-Clone the repository:
+**1. Clone the repository**
 
 ```bash
 git clone https://github.com/mathieuxu/PITH-Parameter-InheriTance-HyperNetwork.git
 cd PITH-Parameter-InheriTance-HyperNetwork/pith
 ```
 
-Create the conda environment:
+**2. Create the Conda environment**
 
 ```bash
 conda env create -f env.yml
 conda activate ghn
 ```
 
-Install PPUDA:
+**3. Install PPUDA**
 
 ```bash
 pip install git+https://github.com/facebookresearch/ppuda.git
@@ -132,11 +257,11 @@ pip install git+https://github.com/facebookresearch/ppuda.git
 
 The provided environment is based on PyTorch 2.2. If your CUDA version differs, install the matching PyTorch build from the official PyTorch installation guide.
 
-## Data Preparation
+## Data preparation
 
 ### ImageNet
 
-Prepare ImageNet-1K in the standard torchvision folder format:
+Use the standard torchvision folder structure for ImageNet-1K.
 
 ```text
 /path/to/imagenet/
@@ -150,7 +275,7 @@ Prepare ImageNet-1K in the standard torchvision folder format:
 
 ### Visual Domain Decathlon
 
-The Decathlon training script expects COCO-style annotation files and image folders:
+The Decathlon training script expects COCO-style annotations and image folders.
 
 ```text
 ./data/decathlon/
@@ -162,15 +287,15 @@ The Decathlon training script expects COCO-style annotation files and image fold
 └── ...
 ```
 
-The default tasks are:
+**Default tasks**
 
 ```text
 aircraft, cifar100, daimlerpedcls, dtd, gtsrb, omniglot, svhn, ucf101, vgg-flowers
 ```
 
-## Architecture Dataset
+## Architecture dataset
 
-Generate the ViTs+-1K architecture dataset with:
+Run the following command to generate the ViTs+-1K architecture dataset.
 
 ```bash
 python vit_generator.py
@@ -190,15 +315,15 @@ python train_pith.py \
     --debug 0 --max_shape 4096 --lora --use_teacher
 ```
 
-### Multi-task Training on Decathlon
+### Multi-task training on Decathlon
 
-Before running Decathlon training, place the ImageNet-trained checkpoint at:
+Place the ImageNet-trained checkpoint at the following path before training on Decathlon.
 
 ```text
 pith/checkpoints/pith/checkpoint.pt
 ```
 
-Then run:
+**Start training**
 
 ```bash
 python train_pith_decathlon.py \
@@ -211,9 +336,10 @@ python train_pith_decathlon.py \
     --debug 0 --max_shape 4096 --lora --use_teacher
 ```
 
-### Distributed Training
+<details>
+<summary><strong>Distributed training with torchrun</strong></summary>
 
-Both training scripts use PyTorch DistributedDataParallel when launched with `torchrun`:
+Both training scripts use PyTorch DistributedDataParallel when launched with `torchrun`.
 
 ```bash
 torchrun --nproc_per_node 8 train_pith.py \
@@ -225,9 +351,11 @@ torchrun --nproc_per_node 8 train_pith.py \
     --debug 0 --max_shape 4096 --lora --use_teacher
 ```
 
+</details>
+
 ## Citation
 
-If this repository is useful for your research, please cite:
+If you use PITH in your research, please cite the CVPR 2026 paper.
 
 ```bibtex
 @inproceedings{xu2026pith,
@@ -244,4 +372,4 @@ This codebase builds on Graph HyperNetworks, LoGAH, TAL, and [PPUDA](https://git
 
 ## Contact
 
-For questions, please open an issue in this repository.
+For questions, please [open an issue](https://github.com/mathieuxu/PITH-Parameter-InheriTance-HyperNetwork/issues).
