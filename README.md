@@ -1,8 +1,21 @@
-# PITH
+<h1 align="center">PITH</h1>
 
-**Unlocking Pre-trained Weights: Parameter Inheritance for Zero-Shot Initialization**  
-Jiaze Xu, Shiyu Xia, Jiaqi Lv, Xin Geng  
-*CVPR 2026* &emsp; [Paper](https://openaccess.thecvf.com/content/CVPR2026/papers/Xu_Unlocking_Pre-trained_Weights_Parameter_Inheritance_for_Zero-Shot_Initialization_CVPR_2026_paper.pdf) &ensp; [Poster](https://cvpr.thecvf.com/virtual/2026/poster/38910) &ensp; [Results](#results) &ensp; [Installation](#installation) &ensp; [Training](#training) &ensp; [Citation](#citation)
+<p align="center">
+  <strong>Unlocking Pre-trained Weights: Parameter Inheritance for Zero-Shot Initialization</strong><br>
+  Jiaze Xu &nbsp;·&nbsp; Shiyu Xia &nbsp;·&nbsp; Jiaqi Lv &nbsp;·&nbsp; Xin Geng
+</p>
+
+<p align="center">
+  <a href="https://cvpr.thecvf.com/virtual/2026/poster/38910"><img src="https://img.shields.io/badge/CVPR-2026-blue.svg" alt="CVPR 2026"></a>
+  <a href="https://github.com/mathieuxu/PITH-Parameter-InheriTance-HyperNetwork"><img src="https://img.shields.io/badge/Code-GitHub-black.svg" alt="Code"></a>
+  <img src="https://img.shields.io/badge/PyTorch-2.2-ee4c2c.svg" alt="PyTorch">
+  <img src="https://img.shields.io/badge/Task-Zero--Shot%20Initialization-2ea44f.svg" alt="Zero-shot initialization">
+</p>
+
+<p align="center">
+  <a href="https://openaccess.thecvf.com/content/CVPR2026/papers/Xu_Unlocking_Pre-trained_Weights_Parameter_Inheritance_for_Zero-Shot_Initialization_CVPR_2026_paper.pdf">Paper</a>&nbsp;&nbsp;&nbsp;<a href="https://cvpr.thecvf.com/virtual/2026/poster/38910">Poster</a>&nbsp;&nbsp;&nbsp;<a href="#results">Results</a> &ensp;
+  <a href="#installation">Installation</a>&nbsp;&nbsp;&nbsp;<a href="#training">Training</a>&nbsp;&nbsp;&nbsp;<a href="#citation">Citation</a>
+</p>
 
 This is the official implementation of **Parameter InheriTance HyperNetwork (PITH)**. Given a target architecture, PITH combines weights projected from a pre-trained model with parameters predicted from the target graph. A single hypernetwork initializes vision transformers of different depths and widths.
 
@@ -43,10 +56,12 @@ Top-1 accuracy (%) for **12-layer ViTs** before target training. Gains show PITH
 
 The PITH and TAL results in [Fig. 3](https://openaccess.thecvf.com/content/CVPR2026/papers/Xu_Unlocking_Pre-trained_Weights_Parameter_Inheritance_for_Zero-Shot_Initialization_CVPR_2026_paper.pdf#page=5) use the same evaluation split as the [original GHN implementation](https://github.com/facebookresearch/ppuda/blob/main/ppuda/vision/imagenet.py#L18-L58). This split consists of **50,000 images from the ImageNet-1K training set**, the last 50 images of each class in dataset order.
 
-<picture>
-  <source media="(max-width: 720px)" srcset="assets/pith-paper-narrow.svg">
-  <img width="100%" src="assets/pith-paper.svg" alt="Top-1 accuracy reported in the paper. PITH achieves 46.35%, 53.27% and 53.35% on ViT-Tiny, ViT-Small and ViT-Base, respectively.">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(max-width: 520px)" srcset="assets/pith-paper-narrow.svg">
+    <img width="640" src="assets/pith-paper.svg" alt="Top-1 accuracy reported in the paper. PITH achieves 46.35%, 53.27% and 53.35% on ViT-Tiny, ViT-Small and ViT-Base, respectively.">
+  </picture>
+</p>
 
 <details>
 <summary>View numeric table</summary>
@@ -100,10 +115,12 @@ The PITH and TAL results in [Fig. 3](https://openaccess.thecvf.com/content/CVPR2
 
 We re-evaluated the original **200-epoch PITH and TAL hypernetwork checkpoints** on all 50,000 official validation images without further training or gradient updates. We first shared these results in [Issue #1](https://github.com/mathieuxu/PITH-Parameter-InheriTance-HyperNetwork/issues/1#issuecomment-6357931792).
 
-<picture>
-  <source media="(max-width: 720px)" srcset="assets/pith-official-val-narrow.svg">
-  <img width="100%" src="assets/pith-official-val.svg" alt="Top-1 accuracy on the official ImageNet-1K validation set. PITH achieves 43.530%, 49.986% and 50.118% on ViT-Tiny, ViT-Small and ViT-Base, respectively.">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(max-width: 520px)" srcset="assets/pith-official-val-narrow.svg">
+    <img width="640" src="assets/pith-official-val.svg" alt="Top-1 accuracy on the official ImageNet-1K validation set. PITH achieves 43.530%, 49.986% and 50.118% on ViT-Tiny, ViT-Small and ViT-Base, respectively.">
+  </picture>
+</p>
 
 <details>
 <summary>View numeric table</summary>
@@ -145,10 +162,12 @@ We re-evaluated the original **200-epoch PITH and TAL hypernetwork checkpoints**
 
 [Table 1 of the paper](https://openaccess.thecvf.com/content/CVPR2026/papers/Xu_Unlocking_Pre-trained_Weights_Parameter_Inheritance_for_Zero-Shot_Initialization_CVPR_2026_paper.pdf#page=5) reports Top-1 accuracy (%) after training each target for 75 epochs. The official validation results above apply only to zero-shot initialization.
 
-<picture>
-  <source media="(max-width: 720px)" srcset="assets/pith-75-epochs-narrow.svg">
-  <img width="100%" src="assets/pith-75-epochs.svg" alt="Top-1 accuracy after 75 epochs of target training. PITH achieves 67.19% on ViT-Small and 67.29% on ViT-Base.">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(max-width: 520px)" srcset="assets/pith-75-epochs-narrow.svg">
+    <img width="640" src="assets/pith-75-epochs.svg" alt="Top-1 accuracy after 75 epochs of target training. PITH achieves 67.19% on ViT-Small and 67.29% on ViT-Base.">
+  </picture>
+</p>
 
 <details>
 <summary>View numeric table</summary>
